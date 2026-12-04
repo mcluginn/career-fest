@@ -1,0 +1,95 @@
+{
+  "models": [
+    {
+      "file": "char_sena.glb",
+      "verts": 4548,
+      "kb": 241.1
+    },
+    {
+      "file": "char_amparo.glb",
+      "verts": 4892,
+      "kb": 259.8
+    },
+    {
+      "file": "char_delacruz.glb",
+      "verts": 4492,
+      "kb": 244.0
+    },
+    {
+      "file": "char_deguia.glb",
+      "verts": 4676,
+      "kb": 246.3
+    },
+    {
+      "file": "char_hermano.glb",
+      "verts": 4612,
+      "kb": 241.6
+    },
+    {
+      "file": "char_ephraim.glb",
+      "verts": 3930,
+      "kb": 216.5
+    },
+    {
+      "file": "char_dmd.glb",
+      "verts": 4436,
+      "kb": 240.9
+    },
+    {
+      "file": "char_gabbielle.glb",
+      "verts": 4056,
+      "kb": 219.0
+    },
+    {
+      "file": "char_vanna.glb",
+      "verts": 4324,
+      "kb": 229.4
+    },
+    {
+      "file": "char_ryu.glb",
+      "verts": 4058,
+      "kb": 220.0
+    },
+    {
+      "file": "boiler_industrial.glb",
+      "verts": 3946,
+      "kb": 195.9
+    },
+    {
+      "file": "cnc_machine.glb",
+      "verts": 1584,
+      "kb": 88.0
+    },
+    {
+      "file": "wood_lathe.glb",
+      "verts": 1088,
+      "kb": 61.6
+    },
+    {
+      "file": "milling_bending_machine.glb",
+      "verts": 1304,
+      "kb": 68.3
+    },
+    {
+      "file": "machine_shop_unit.glb",
+      "verts": 752,
+      "kb": 41.2
+    },
+    {
+      "file": "refrig_trainer.glb",
+      "verts": 1376,
+      "kb": 69.2
+    },
+    {
+      "file": "tool_cabinet_blue.glb",
+      "verts": 2872,
+      "kb": 146.2
+    },
+    {
+      "file": "lab_table_gray.glb",
+      "verts": 336,
+      "kb": 20.8
+    }
+  ],
+  "errors": []
+}

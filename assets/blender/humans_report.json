@@ -1,0 +1,41 @@
+{
+  "humans": [
+    {
+      "file": "human_male.glb",
+      "verts": 10353,
+      "bones": 88,
+      "sample_bones": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "upperarm_l",
+        "lowerarm_l",
+        "lowerarm_twist_l",
+        "upperarm_twist_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "lowerarm_twist_r"
+      ],
+      "kb": 2046.9
+    },
+    {
+      "file": "human_female.glb",
+      "verts": 10067,
+      "bones": 88,
+      "sample_bones": [
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "upperarm_l",
+        "lowerarm_l",
+        "lowerarm_twist_l",
+        "upperarm_twist_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "lowerarm_twist_r"
+      ],
+      "kb": 2324.8
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPHSD BS Mechanical Engineering — Booth QR Poster</title>
+  <link rel="icon" type="image/png" href="./assets/me_society_logo.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #071225;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+      gap: 18px;
+    }
+    .toolbar {
+      width: 100%;
+      max-width: 720px;
+      background: #0b1c36;
+      border: 1px solid rgba(203, 213, 225, 0.22);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .toolbar input {
+      flex: 1 1 260px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(229, 173, 40, 0.55);
+      background: #071225;
+      color: #fff;
+      font-size: 0.94rem;
+    }
+    .toolbar button {
+      border: none;
+      cursor: pointer;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-weight: 800;
+      background: #e5ad28;
+      color: #081426;
+    }
+    .toolbar .btn-print {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .poster {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(165deg, #0b1c36 0%, #09162b 65%, #071122 100%);
+      border: 3px solid #e5ad28;
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    }
+    .poster-logo {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 12px;
+      border: 2px solid rgba(229, 173, 40, 0.8);
+    }
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #e5ad28;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: clamp(1.7rem, 4.4vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.14;
+      margin-bottom: 10px;
+    }
+    .gold { color: #e5ad28; }
+    .sub {
+      font-size: 1rem;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      line-height: 1.48;
+    }
+    .qr-box {
+      display: inline-block;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 16px;
+      border: 3px solid #e5ad28;
+      margin-bottom: 14px;
+    }
+    #qr-canvas { display: block; width: 260px; height: 260px; image-rendering: pixelated; }
+    .url-text {
+      font-family: monospace;
+      font-size: 0.86rem;
+      color: #fde68a;
+      word-break: break-all;
+      margin-bottom: 20px;
+    }
+    .perks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+    .perk {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(203, 213, 225, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.86rem;
+      line-height: 1.38;
+      color: #dbe4f0;
+    }
+    .perk strong { color: #e5ad28; display: block; margin-bottom: 4px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .poster { box-shadow: none; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <input id="url-input" type="url" placeholder="Paste your live Vercel URL here..." />
+    <button id="btn-gen" type="button">Update QR</button>
+    <button id="btn-print" class="btn-print" type="button">Print / Save PDF</button>
+  </div>
+
+  <main class="poster">
+    <img src="./assets/me_society_logo.png" alt="UPHSD Mechanical Engineering Society" class="poster-logo" />
+    <div class="kicker">UNIVERSITY OF PERPETUAL HELP SYSTEM DALTA</div>
+    <h1>BS <span class="gold">MECHANICAL ENGINEERING</span><br />3D WORKSHOP CHALLENGE</h1>
+    <p class="sub">
+      Scan with your Android or iPhone camera (runs directly in your browser). Explore our 3D Lab,
+      inspect the Glass-Case Boxer Engine, UR5e Robot, Boiler, Lathe, and Gear Train, and claim a booth treat.
+    </p>
+    <div class="qr-box">
+      <canvas id="qr-canvas" width="280" height="280"></canvas>
+    </div>
+    <div id="url-display" class="url-text"></div>
+    <div class="perks">
+      <div class="perk"><strong>4-Step 3D Workshop</strong>Inspect the Engine &amp; UR5e Robot, stabilize the Steam Boiler, turn a Pawn on the Lathe, and assemble the Gear Train.</div>
+      <div class="perk"><strong>Claim a Booth Treat</strong>Show your verified completion screen to UPHSD Mechanical Engineering booth officers after Step 4.</div>
+      <div class="perk"><strong>Future ME ID Card</strong>Download a personalized UPHSD BSME badge with your matched engineering track and completion time.</div>
+    </div>
+  </main>
+
+  <script>
+    // Self-contained QR Code Matrix Generator (Byte mode, ECC Level L, Versions 1..10)
+    const QR = (() => {
+      const EXP = new Uint8Array(512);
+      const LOG = new Uint8Array(256);
+      let v = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = v;
+        LOG[v] = i;
+        v = v & 0x80 ? (v << 1) ^ 0x11d : v << 1;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+      const rsGenPoly = (deg) => {
+        let poly = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], EXP[i]);
+          }
+          poly = next;
+        }
+        return poly;
+      };
+      const rsEncode = (data, eccLen) => {
+        const gen = rsGenPoly(eccLen);
+        const res = new Uint8Array(data.length + eccLen);
+        res.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const coef = res[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              res[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+        }
+        return res.slice(data.length);
+      };
+
+      const VERSIONS = [
+        null,
+        [19, 7, 1], [34, 10, 1], [55, 15, 1], [80, 20, 1], [108, 26, 1],
+        [136, 18, 2], [156, 20, 2], [194, 24, 2], [232, 30, 2], [274, 18, 4]
+      ];
+      const ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+
+      function generate(text) {
+        const bytes = new TextEncoder().encode(text);
+        let ver = 1;
+        while (ver <= 10 && VERSIONS[ver][0] < bytes.length + 2) ver++;
+        if (ver > 10) ver = 10;
+
+        const [dataCap, eccLen, blocks] = VERSIONS[ver];
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(Math.min(bytes.length, dataCap - 2), ver < 10 ? 8 : 16);
+        for (let i = 0; i < Math.min(bytes.length, dataCap - 2); i++) pushBits(bytes[i], 8);
+        pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (bits.length < dataCap * 8) {
+          pushBits(pads[pIdx % 2], 8);
+          pIdx++;
+        }
+
+        const dataBytes = new Uint8Array(dataCap);
+        for (let i = 0; i < dataCap; i++) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+          dataBytes[i] = b;
+        }
+
+        const baseLen = Math.floor(dataCap / blocks);
+        const extra = dataCap % blocks;
+        const dataBlocks = [];
+        const eccBlocks = [];
+        let offset = 0;
+        for (let b = 0; b < blocks; b++) {
+          const len = baseLen + (b >= blocks - extra ? 1 : 0);
+          const slice = dataBytes.slice(offset, offset + len);
+          dataBlocks.push(slice);
+          eccBlocks.push(rsEncode(slice, eccLen));
+          offset += len;
+        }
+
+        const codewords = [];
+        for (let i = 0; i < baseLen + 1; i++) {
+          for (let b = 0; b < blocks; b++) {
+            if (i < dataBlocks[b].length) codewords.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < eccLen; i++) {
+          for (let b = 0; b < blocks; b++) codewords.push(eccBlocks[b][i]);
+        }
+
+        const size = ver * 4 + 17;
+        const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            grid[r][c] = val;
+            isFunc[r][c] = 1;
+          }
+        };
+
+        const drawFinder = (r0, c0) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const inB = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const dark = inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+              setFunc(r0 + r, c0 + c, dark ? 1 : 0);
+            }
+          }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        const pos = ALIGN[ver];
+        for (const r of pos) {
+          for (const c of pos) {
+            if (isFunc[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(r + dr, c + dc, dark ? 1 : 0);
+              }
+            }
+          }
+        }
+
+        for (let i = 8; i < size - 8; i++) {
+          if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0 ? 1 : 0);
+          if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+        }
+        setFunc(size - 8, 8, 1);
+
+        for (let i = 0; i < 9; i++) {
+          if (!isFunc[8][i]) setFunc(8, i, 0);
+          if (!isFunc[i][8]) setFunc(i, 8, 0);
+        }
+        for (let i = 0; i < 8; i++) {
+          setFunc(8, size - 1 - i, 0);
+          if (i < 7) setFunc(size - 1 - i, 8, 0);
+        }
+
+        if (ver >= 7) {
+          const VER_BITS = [0, 0, 0, 0, 0, 0, 0, 0x07c94, 0x085bc, 0x09a99, 0x0a4d3];
+          let vbits = VER_BITS[ver];
+          for (let i = 0; i < 18; i++) {
+            const bit = (vbits >> i) & 1;
+            const a = Math.floor(i / 3);
+            const b = i % 3;
+            setFunc(a, size - 11 + b, bit);
+            setFunc(size - 11 + b, a, bit);
+          }
+        }
+
+        const bitStream = [];
+        for (const cw of codewords) {
+          for (let b = 7; b >= 0; b--) bitStream.push((cw >> b) & 1);
+        }
+
+        let bIdx = 0;
+        let up = true;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let i = 0; i < size; i++) {
+            const r = up ? size - 1 - i : i;
+            for (let j = 0; j < 2; j++) {
+              const c = right - j;
+              if (!isFunc[r][c]) {
+                let bit = bIdx < bitStream.length ? bitStream[bIdx++] : 0;
+                if ((r + c) % 2 === 0) bit ^= 1;
+                grid[r][c] = bit;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        const fmt = 0b111011111000100;
+        for (let i = 0; i < 15; i++) {
+          const bit = (fmt >> i) & 1;
+          if (i < 6) grid[i][8] = bit;
+          else if (i < 8) grid[i + 1][8] = bit;
+          else grid[size - 15 + i][8] = bit;
+
+          if (i < 8) grid[8][size - 1 - i] = bit;
+          else if (i < 9) grid[8][15 - i] = bit;
+          else grid[8][14 - i] = bit;
+        }
+        return grid;
+      }
+      return { generate };
+    })();
+
+    const urlInput = document.getElementById('url-input');
+    const urlDisplay = document.getElementById('url-display');
+    const canvas = document.getElementById('qr-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function renderQR(url) {
+      const target = (url || '').trim() || window.location.href.replace(/qr-poster\.html.*/, 'index.html');
+      urlDisplay.textContent = target;
+      const grid = QR.generate(target);
+      const n = grid.length;
+      const scale = Math.floor(canvas.width / (n + 4));
+      const offset = Math.floor((canvas.width - n * scale) / 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#09162b';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c] === 1) {
+            ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    const defaultUrl = window.location.href.replace(/qr-poster\.html.*/, 'index.html');
+    urlInput.value = defaultUrl;
+    renderQR(defaultUrl);
+
+    document.getElementById('btn-gen').addEventListener('click', () => renderQR(urlInput.value));
+    urlInput.addEventListener('input', () => renderQR(urlInput.value));
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+  </script>
+</body>
+</html>

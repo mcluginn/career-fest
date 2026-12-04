@@ -1,0 +1,134 @@
+{
+  "joints": [
+    {
+      "node": "ur5e_shoulder_pan",
+      "mjcf_body": "shoulder_link",
+      "mjcf_joint": "shoulder_pan_joint",
+      "blender_local_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pos": [
+        0.0,
+        0.0,
+        0.163
+      ],
+      "quat_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "node": "ur5e_shoulder_lift",
+      "mjcf_body": "upper_arm_link",
+      "mjcf_joint": "shoulder_lift_joint",
+      "blender_local_axis": [
+        0,
+        1,
+        0
+      ],
+      "pos": [
+        0.0,
+        0.138,
+        0.0
+      ],
+      "quat_wxyz": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "node": "ur5e_elbow",
+      "mjcf_body": "forearm_link",
+      "mjcf_joint": "elbow_joint",
+      "blender_local_axis": [
+        0,
+        1,
+        0
+      ],
+      "pos": [
+        0.0,
+        -0.131,
+        0.425
+      ],
+      "quat_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "node": "ur5e_wrist_1",
+      "mjcf_body": "wrist_1_link",
+      "mjcf_joint": "wrist_1_joint",
+      "blender_local_axis": [
+        0,
+        1,
+        0
+      ],
+      "pos": [
+        0.0,
+        0.0,
+        0.392
+      ],
+      "quat_wxyz": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "node": "ur5e_wrist_2",
+      "mjcf_body": "wrist_2_link",
+      "mjcf_joint": "wrist_2_joint",
+      "blender_local_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pos": [
+        0.0,
+        0.127,
+        0.0
+      ],
+      "quat_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "node": "ur5e_wrist_3",
+      "mjcf_body": "wrist_3_link",
+      "mjcf_joint": "wrist_3_joint",
+      "blender_local_axis": [
+        0,
+        1,
+        0
+      ],
+      "pos": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "quat_wxyz": [
+        1,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "meshes": 20,
+  "verts": 17884,
+  "errors": [],
+  "glb_kb": 677.4
+}

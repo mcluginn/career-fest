@@ -1,0 +1,117 @@
+{
+  "people": [
+    {
+      "file": "char_sena.glb",
+      "verts": 17651,
+      "kb": 1685.3,
+      "height_m": 1.74,
+      "hair": "cortu_short_messy_hair.mhclo"
+    },
+    {
+      "file": "char_amparo.glb",
+      "verts": 18369,
+      "kb": 1773.9,
+      "height_m": 1.63,
+      "hair": "toigo_blunt_bob.mhclo"
+    },
+    {
+      "file": "char_ephraim.glb",
+      "verts": 18311,
+      "kb": 1780.0,
+      "height_m": 1.77,
+      "hair": "culturalibre_hair_02.mhclo"
+    },
+    {
+      "file": "char_dmd.glb",
+      "verts": 19395,
+      "kb": 1485.4,
+      "height_m": 1.75,
+      "hair": "culturalibre_hair_05.mhclo"
+    },
+    {
+      "file": "char_ryu.glb",
+      "verts": 18573,
+      "kb": 1434.3,
+      "height_m": 1.72,
+      "hair": "culturalibre_hair_05.mhclo"
+    },
+    {
+      "file": "char_vanna.glb",
+      "verts": 17506,
+      "kb": 1644.5,
+      "height_m": 1.6,
+      "hair": "toigo_inverted_bob.mhclo"
+    },
+    {
+      "file": "char_gabbielle.glb",
+      "verts": 17400,
+      "kb": 1391.0,
+      "height_m": 1.62,
+      "hair": "faydaen_hair_1.mhclo"
+    },
+    {
+      "file": "char_prince.glb",
+      "verts": 21552,
+      "kb": 1623.6,
+      "height_m": 1.73,
+      "hair": "culturalibre_hair_06.mhclo"
+    },
+    {
+      "file": "char_lance.glb",
+      "verts": 18573,
+      "kb": 1432.0,
+      "height_m": 1.74,
+      "hair": "culturalibre_hair_05.mhclo"
+    },
+    {
+      "file": "char_ej.glb",
+      "verts": 21552,
+      "kb": 1620.7,
+      "height_m": 1.71,
+      "hair": "culturalibre_hair_06.mhclo"
+    },
+    {
+      "file": "char_james.glb",
+      "verts": 19133,
+      "kb": 1680.0,
+      "height_m": 1.76,
+      "hair": "culturalibre_hair_02.mhclo"
+    },
+    {
+      "file": "char_john.glb",
+      "verts": 16829,
+      "kb": 1501.2,
+      "height_m": 1.7,
+      "hair": "cortu_short_messy_hair.mhclo"
+    },
+    {
+      "file": "char_delacruz.glb",
+      "verts": 19133,
+      "kb": 1670.2,
+      "height_m": 1.73,
+      "hair": "culturalibre_hair_02.mhclo"
+    },
+    {
+      "file": "char_deguia.glb",
+      "verts": 19395,
+      "kb": 1472.1,
+      "height_m": 1.74,
+      "hair": "culturalibre_hair_05.mhclo"
+    },
+    {
+      "file": "char_hermano.glb",
+      "verts": 16819,
+      "kb": 1305.3,
+      "height_m": 1.75,
+      "hair": "buzzed_scalp"
+    },
+    {
+      "file": "char_herbosa.glb",
+      "verts": 22374,
+      "kb": 1656.1,
+      "height_m": 1.74,
+      "hair": "culturalibre_hair_06.mhclo"
+    }
+  ],
+  "errors": []
+}
