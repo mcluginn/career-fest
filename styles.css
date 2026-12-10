@@ -642,6 +642,94 @@ html, body {
 .id-preview-wrap { display: flex; justify-content: center; }
 .id-preview-wrap canvas { max-width: 100%; max-height: 46dvh; width: auto; height: auto; border-radius: 12px; border: 1px solid rgba(229, 173, 40, 0.5); }
 
+/* EXHIBITS BAR & 3D PART HOTSPOTS */
+.jump-pill.exhibit-pill {
+  border-color: rgba(229, 173, 40, 0.55);
+  background: rgba(15, 34, 66, 0.92);
+  color: #fde68a;
+}
+.jump-pill.exhibit-pill:hover { background: rgba(229, 173, 40, 0.22); }
+
+.hotspot-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hotspot-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #e5ad28;
+  background: rgba(9, 22, 43, 0.92);
+  color: #f8fafc;
+  font-size: 0.74rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.hotspot-pin:hover,
+.hotspot-pin.active {
+  background: #e5ad28;
+  color: #081426;
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+.part-tour-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.part-tour-btns { display: flex; gap: 6px; align-items: center; }
+.part-tour-badge {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+}
+
+.part-card {
+  border-radius: 10px;
+  border: 1px solid rgba(229, 173, 40, 0.42);
+  background: rgba(15, 34, 66, 0.72);
+  padding: 10px 12px;
+}
+.part-card-stage {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #38bdf8;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.part-card-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+.part-card-desc {
+  font-size: 0.81rem;
+  line-height: 1.44;
+  color: #cbd5e1;
+}
+
+.scenario-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (max-height: 460px) and (orientation: landscape) {
   .hud-logo span { display: none; }
   .joystick-zone { width: 92px; height: 92px; }

@@ -1,4 +1,4 @@
-import { STATIONS, LINEAR_STEPS, QUICK_EXTRAS, PRIZE_GOAL } from './data.js';
+import { STATIONS, LINEAR_STEPS, POWER_PLANTS, RAC_TRAINER, QUICK_EXTRAS, PRIZE_GOAL } from './data.js';
 import { sound } from './audio.js';
 import { LabControls } from './controls.js';
 import { LabWorld } from './world.js';
@@ -36,6 +36,8 @@ const missionBanner = document.getElementById('mission-banner');
 const missionKicker = document.getElementById('mission-kicker');
 const missionInstruction = document.getElementById('mission-instruction');
 const btnAutoWalk = document.getElementById('btn-auto-walk');
+const btnToggleExhibits = document.getElementById('btn-toggle-exhibits');
+const exhibitsBar = document.getElementById('exhibits-bar');
 const btnToggleExplore = document.getElementById('btn-toggle-explore');
 const quickJumpBar = document.getElementById('quick-jump-bar');
 
@@ -150,6 +152,10 @@ function handleInteract(target) {
     else if (target.id === 'cnc') modals.openCnc();
     else if (target.id === 'tools_caliper') modals.openCaliper();
     else if (target.id === 'bender') modals.openBender();
+  } else if (target.type === 'powerplant') {
+    modals.openPowerPlant(target.id);
+  } else if (target.type === 'hvac') {
+    modals.openRacTrainer();
   } else if (target.type === 'myth') {
     modals.openMythBusters(target.id);
   } else if (target.type === 'poster') {
@@ -173,6 +179,7 @@ function resetForNextStudent() {
   favoriteTrack = 'robotics';
   prizeCode = makePrizeCode();
   quickJumpBar.classList.add('hidden');
+  exhibitsBar.classList.add('hidden');
   btnToggleExplore.classList.add('hidden');
   missionBanner.classList.remove('hidden');
   world.resetStationMarkers();
@@ -274,6 +281,26 @@ modals.close = () => {
     else if (item.id === 'boss') setTimeout(() => { if (!modals.isOpen()) modals.openBarricade(); }, 680);
   });
   quickJumpBar.appendChild(btn);
+});
+
+[...POWER_PLANTS, RAC_TRAINER].forEach((item) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'jump-pill exhibit-pill';
+  btn.dataset.exhibitId = item.id;
+  btn.textContent = item.shortLabel;
+  btn.addEventListener('click', () => {
+    sound.playClick();
+    controls.glideTo(item.jumpPos, item.jumpYaw, item.jumpPitch, 0.65);
+    exhibitsBar.classList.add('hidden');
+    showToast(`Moved to ${item.title}`);
+  });
+  exhibitsBar.appendChild(btn);
+});
+
+btnToggleExhibits.addEventListener('click', () => {
+  exhibitsBar.classList.toggle('hidden');
+  sound.playClick();
 });
 
 btnAutoWalk.addEventListener('click', () => {

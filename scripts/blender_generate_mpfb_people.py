@@ -812,6 +812,8 @@ def build_person(spec, user_data, emblem_img, eye_img):
     pants_obj = HumanService.add_mhclo_asset(os.path.join(user_data, spec["pants"]), basemesh, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
     shoes_obj = HumanService.add_mhclo_asset(os.path.join(user_data, spec["shoes"]), basemesh, asset_type="Clothes", subdiv_levels=0, material_type="MAKESKIN")
     hair_obj = HumanService.add_mhclo_asset(os.path.join(user_data, spec["hair"]), basemesh, asset_type="Hair", subdiv_levels=0, material_type="MAKESKIN") if spec.get("hair") else None
+    brows_obj = HumanService.add_mhclo_asset(os.path.join(user_data, spec["eyebrows"]), basemesh, asset_type="Eyebrows", subdiv_levels=0, material_type="MAKESKIN") if spec.get("eyebrows") else None
+    lashes_obj = HumanService.add_mhclo_asset(os.path.join(user_data, spec["eyelashes"]), basemesh, asset_type="Eyelashes", subdiv_levels=0, material_type="MAKESKIN") if spec.get("eyelashes") else None
 
     # Clean & uniform-paint textures
     paint_uphsd_shirt(shirt_obj, emblem_loaded, mode=spec["uniform_mode"], spec_tag=spec["id"])
@@ -819,12 +821,16 @@ def build_person(spec, user_data, emblem_img, eye_img):
     apply_solid_cloth_pbr(shoes_obj, spec["shoes_rgb"], rough=0.45, spec_tag=f"{spec['id']}_shoes")
     if hair_obj:
         simplify_hair_material(hair_obj, spec.get("hair_rgb", (0.045, 0.036, 0.030)), spec_tag=spec["id"])
+    if brows_obj:
+        simplify_hair_material(brows_obj, spec.get("brow_rgb", (0.032, 0.026, 0.024)), spec_tag=f"{spec['id']}_brows")
+    if lashes_obj:
+        simplify_hair_material(lashes_obj, (0.025, 0.022, 0.020), spec_tag=f"{spec['id']}_lashes")
     simplify_skin_materials(basemesh, spec.get("skin_tint", (1.0, 0.94, 0.89)), spec_tag=spec["id"])
 
     # Remove shape keys & apply Mask modifiers (deletes HelperGeometry & occluded torso/legs) + gentle decimate
     bpy.context.view_layer.update()
     total_verts = 0
-    for obj in [o for o in [basemesh, shirt_obj, pants_obj, shoes_obj, hair_obj] if o is not None]:
+    for obj in [o for o in [basemesh, shirt_obj, pants_obj, shoes_obj, hair_obj, brows_obj, lashes_obj] if o is not None]:
         bpy.ops.object.select_all(action="DESELECT")
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
@@ -835,9 +841,9 @@ def build_person(spec, user_data, emblem_img, eye_img):
                 bpy.ops.object.modifier_apply(modifier=mod.name)
 
         vc = len(obj.data.vertices)
-        if obj != basemesh and vc > 5500:
+        if obj not in (basemesh, brows_obj, lashes_obj) and vc > 7500:
             dec = obj.modifiers.new("MobileClean", "DECIMATE")
-            dec.ratio = 5500.0 / float(vc)
+            dec.ratio = 7500.0 / float(vc)
             bpy.ops.object.modifier_apply(modifier=dec.name)
         for poly in obj.data.polygons:
             poly.use_smooth = True
@@ -872,7 +878,7 @@ def build_person(spec, user_data, emblem_img, eye_img):
         export_yup=True,
     )
 
-    if spec["id"] in {"lance", "ej", "james", "john", "delacruz", "deguia", "hermano", "herbosa"}:
+    if spec["id"] in {"gabbielle", "lance", "ej", "james", "john", "delacruz", "deguia", "hermano", "herbosa"}:
         cam_d = bpy.data.cameras.new("VerifyCam")
         cam_o = bpy.data.objects.new("VerifyCam", cam_d)
         bpy.context.scene.collection.objects.link(cam_o)
@@ -1017,17 +1023,32 @@ PEOPLE_SPECS = [
         "target_height": 1.62,
         "pose": "present",
         "uniform_mode": "officer",
-        "macro": {"gender": 0.0, "age": 0.35, "muscle": 0.38, "weight": 0.40, "proportions": 0.50, "height": 0.46, "cupsize": 0.46, "race": {"asian": 0.84, "caucasian": 0.10, "african": 0.06}},
-        "face_targets": [("head/head-diamond", 0.3), ("chin/chin-cleft-decr", 0.3), ("mouth/mouth-angles-up", 0.4), ("nose/nose-curve-concave", 0.2)],
-        "skin": r"skins\toigo_light_skin_female_bronze\toigo_light_skin_female_bronze.mhmat",
-        "skin_tint": (0.95, 0.86, 0.78),
+        "macro": {"gender": 0.0, "age": 0.34, "muscle": 0.36, "weight": 0.40, "proportions": 0.50, "height": 0.46, "cupsize": 0.46, "race": {"asian": 0.88, "caucasian": 0.10, "african": 0.02}},
+        "face_targets": [
+            ("head/head-oval", 0.42),
+            ("cheek/l-cheek-volume-incr", 0.48),
+            ("cheek/r-cheek-volume-incr", 0.48),
+            ("mouth/mouth-angles-up", 0.85),
+            ("mouth/mouth-scale-horiz-incr", 0.25),
+            ("nose/nose-curve-concave", 0.25),
+            ("nose/nose-scale-vert-decr", 0.15),
+            ("eyes/l-eye-corner1-up", 0.30),
+            ("eyes/r-eye-corner1-up", 0.30),
+            ("chin/chin-cleft-decr", 0.35),
+            ("chin/chin-width-decr", 0.22),
+        ],
+        "skin": r"skins\onlytheghosts_young_eurasian_female\onlytheghosts_young_eurasian_female.mhmat",
+        "skin_tint": (0.99, 0.93, 0.87),
         "shirt": r"clothes\namuhekam_male_polo_shirt\namuhekam_male_polo_shirt.mhclo",
         "pants": r"clothes\toigo_wool_pants\toigo_wool_pants.mhclo",
         "pants_rgb": (0.09, 0.11, 0.16),
         "shoes": r"clothes\toigo_ankle_boots_female\toigo_ankle_boots_female.mhclo",
         "shoes_rgb": (0.07, 0.07, 0.08),
-        "hair": r"hair\faydaen_hair_1\faydaen_hair_1.mhclo",
-        "hair_rgb": (0.036, 0.030, 0.028),
+        "hair": r"hair\toigo_curled_under_bob\toigo_curled_under_bob.mhclo",
+        "hair_rgb": (0.025, 0.022, 0.021),
+        "eyebrows": r"eyebrows\mindfront_eyebrows_01\mindfront_eyebrows_01.mhclo",
+        "brow_rgb": (0.016, 0.013, 0.012),
+        "eyelashes": r"eyelashes\mindfront_eyelashes_02\mindfront_eyelashes_02.mhclo",
     },
     {
         "id": "prince",

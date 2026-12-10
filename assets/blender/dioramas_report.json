@@ -1,0 +1,29 @@
+{
+  "dioramas": [
+    {
+      "file": "diorama_hydro.glb",
+      "verts": 19200,
+      "polys": 9154,
+      "kb": 752.1
+    },
+    {
+      "file": "diorama_geothermal.glb",
+      "verts": 30905,
+      "polys": 10765,
+      "kb": 757.5
+    },
+    {
+      "file": "diorama_wind_solar.glb",
+      "verts": 41083,
+      "polys": 14760,
+      "kb": 664.9
+    },
+    {
+      "file": "diorama_nuclear.glb",
+      "verts": 24276,
+      "polys": 10547,
+      "kb": 686.9
+    }
+  ],
+  "errors": []
+}

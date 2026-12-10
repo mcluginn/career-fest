@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { STATIONS, LINEAR_STEPS, PRIZE_GOAL, MYTH_BUSTERS, POSTERS, NPCS, OFFICERS, CAREER_TRACKS } from './data.js';
+import { STATIONS, LINEAR_STEPS, POWER_PLANTS, RAC_TRAINER, PRIZE_GOAL, MYTH_BUSTERS, POSTERS, NPCS, OFFICERS, CAREER_TRACKS } from './data.js';
 import { LabWorld } from './world.js';
 import { sound } from './audio.js';
 
@@ -1746,6 +1746,633 @@ export class ModalManager {
 
     this.activeCleanup = () => {
       cancelAnimationFrame(rafId);
+      dispose();
+    };
+  }
+
+  openPowerPlant(plantId) {
+    const plant = POWER_PLANTS.find((p) => p.id === plantId);
+    if (!plant) return;
+
+    const specs = {
+      hydro: {
+        s1: { key: 'head', label: 'Reservoir Head (%)', min: 10, max: 100, fmt: (v) => `${v}%` },
+        s2: { key: 'gate', label: 'Penstock Gate Flow (%)', min: 0, max: 100, fmt: (v) => `${v}%` },
+        opt: { head: 78, gate: 80 }
+      },
+      geothermal: {
+        s1: { key: 'pressure', label: 'Flash Steam Pressure (%)', min: 0, max: 100, fmt: (v) => `${v}%` },
+        s2: { key: 'fan', label: 'Cooling Tower Fan (%)', min: 10, max: 100, fmt: (v) => `${v}%` },
+        opt: { pressure: 80, fan: 75 }
+      },
+      wind_solar: {
+        s1: { key: 'wind', label: 'Wind Speed', min: 0, max: 100, fmt: (v) => `${(v * 0.24).toFixed(1)} m/s` },
+        s2: { key: 'solar', label: 'Solar Irradiance', min: 0, max: 100, fmt: (v) => `${Math.round(v * 10)} W/m2` },
+        opt: { wind: 68, solar: 85 }
+      },
+      nuclear: {
+        s1: { key: 'rods', label: 'Control Rod Withdrawal (%)', min: 0, max: 100, fmt: (v) => `${v}%` },
+        s2: { key: 'coolant', label: 'Primary Coolant Flow (%)', min: 15, max: 100, fmt: (v) => `${v}%` },
+        opt: { rods: 70, coolant: 82, scram: false }
+      }
+    };
+    const spec = specs[plantId];
+    const st = this.world.plantState?.[plantId] || { ...spec.opt };
+    const v1Init = Number(st[spec.s1.key] ?? 70);
+    const v2Init = Number(st[spec.s2.key] ?? 75);
+    const parts = plant.parts || [];
+    const scenarios = plant.scenarios || [];
+
+    this.openShell({
+      badge: plant.badge,
+      title: plant.title,
+      pauseWorld: true,
+      html: `
+        <div class="info-strip" id="pp-note">${plant.hook}</div>
+        <div class="mini-canvas-wrap" id="pp-wrap" style="height:252px;">
+          <canvas id="pp-3d-canvas"></canvas>
+          <div class="hotspot-layer" id="pp-hotspots"></div>
+        </div>
+        <div class="part-tour-bar">
+          <div class="part-tour-btns">
+            <button class="chip-btn" id="pp-part-prev" type="button">Prev</button>
+            <span class="part-tour-badge" id="pp-part-idx">Full Overview (${parts.length} Parts)</span>
+            <button class="chip-btn" id="pp-part-next" type="button">Next Part</button>
+          </div>
+          <button class="chip-btn active" id="pp-part-all" type="button">Full View</button>
+        </div>
+        <div class="part-card" id="pp-part-card">
+          <div class="part-card-stage" id="pp-part-stage">SYSTEM OVERVIEW · TAP PIN 1-${parts.length}</div>
+          <div class="part-card-title" id="pp-part-title">${plant.title}</div>
+          <div class="part-card-desc" id="pp-part-desc">Tap any numbered pin on the 3D diorama or press Next Part to zoom in and inspect each subsystem.</div>
+        </div>
+        <div class="gear-hud-badges">
+          <div class="gear-dir-badge" id="pp-mw">OUTPUT: -- MW</div>
+          <div class="gear-dir-badge" id="pp-eff">--</div>
+          <div class="gear-dir-badge" id="pp-status">--</div>
+        </div>
+        ${scenarios.length ? `<div class="scenario-row" id="pp-scenarios">${scenarios.map((sc, i) => `<button class="chip-btn" data-sc-idx="${i}" type="button">${sc.label}</button>`).join('')}</div>` : ''}
+        <div class="slider-group">
+          <label><span>${spec.s1.label}</span><span id="pp-lbl-1">${spec.s1.fmt(v1Init)}</span></label>
+          <input id="pp-slider-1" type="range" min="${spec.s1.min}" max="${spec.s1.max}" step="1" value="${v1Init}" />
+        </div>
+        <div class="slider-group">
+          <label><span>${spec.s2.label}</span><span id="pp-lbl-2">${spec.s2.fmt(v2Init)}</span></label>
+          <input id="pp-slider-2" type="range" min="${spec.s2.min}" max="${spec.s2.max}" step="1" value="${v2Init}" />
+        </div>
+        <div class="controls-row">
+          ${plantId === 'nuclear' ? '<button class="btn-action" id="pp-scram" type="button" style="background:#dc2626; color:#ffffff;">SCRAM Shutdown</button>' : ''}
+          <button class="btn-action secondary" id="pp-reset" type="button">Reset Optimal</button>
+        </div>
+        <div id="pp-spotlight">${spotlightHtml(plantId)}</div>
+      `
+    });
+
+    const wrap = this.bodyEl.querySelector('#pp-wrap');
+    const canvas = this.bodyEl.querySelector('#pp-3d-canvas');
+    const hotspotLayer = this.bodyEl.querySelector('#pp-hotspots');
+    const noteEl = this.bodyEl.querySelector('#pp-note');
+    const partIdxEl = this.bodyEl.querySelector('#pp-part-idx');
+    const partStageEl = this.bodyEl.querySelector('#pp-part-stage');
+    const partTitleEl = this.bodyEl.querySelector('#pp-part-title');
+    const partDescEl = this.bodyEl.querySelector('#pp-part-desc');
+    const btnPrev = this.bodyEl.querySelector('#pp-part-prev');
+    const btnNext = this.bodyEl.querySelector('#pp-part-next');
+    const btnAll = this.bodyEl.querySelector('#pp-part-all');
+    const mwEl = this.bodyEl.querySelector('#pp-mw');
+    const effEl = this.bodyEl.querySelector('#pp-eff');
+    const statusEl = this.bodyEl.querySelector('#pp-status');
+    const s1 = this.bodyEl.querySelector('#pp-slider-1');
+    const s2 = this.bodyEl.querySelector('#pp-slider-2');
+    const lbl1 = this.bodyEl.querySelector('#pp-lbl-1');
+    const lbl2 = this.bodyEl.querySelector('#pp-lbl-2');
+    const btnScram = this.bodyEl.querySelector('#pp-scram');
+    const btnReset = this.bodyEl.querySelector('#pp-reset');
+
+    const width = Math.max(300, wrap.clientWidth);
+    const height = 252;
+    const { scene, renderer, dispose } = createModalRenderer(canvas, width, height, 0x0b1628);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+    fillLight.position.set(-2.2, 3.0, -2.0);
+    scene.add(fillLight);
+
+    const overviewCam = new THREE.Vector3(1.55, 1.32, 1.78);
+    const overviewTarget = new THREE.Vector3(0, 0.16, 0);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.08, 25);
+    camera.position.copy(overviewCam);
+    const orbit = new OrbitControls(camera, canvas);
+    orbit.enableDamping = true;
+    orbit.enablePan = false;
+    orbit.minDistance = 0.65;
+    orbit.maxDistance = 3.5;
+    orbit.target.copy(overviewTarget);
+    orbit.update();
+
+    const stageWrap = new THREE.Group();
+    scene.add(stageWrap);
+    const model = this.world.getCachedModel(plant.modelFile);
+    if (model) {
+      const box = new THREE.Box3().setFromObject(model);
+      model.position.set(0, -box.min.y, 0);
+      stageWrap.add(model);
+    }
+
+    (plant.tableSigns || []).forEach((ts) => {
+      const tag = LabWorld.makeMiniCraftSign(ts.text);
+      tag.position.set(ts.pos[0], ts.pos[1], ts.pos[2]);
+      stageWrap.add(tag);
+    });
+
+    const runtime = LabWorld.createAnimatedDioramaRuntime(
+      plantId,
+      stageWrap,
+      () => this.world.computePowerPlantOutput(plantId),
+      { enablePointLight: true }
+    );
+
+    let interacted = false;
+    const markEngaged = () => {
+      if (interacted) return;
+      interacted = true;
+      this.onStationComplete(plantId, { favoriteTrack: 'energy' });
+    };
+
+    let activePartIdx = -1;
+    let camGlide = null;
+    orbit.addEventListener('start', () => {
+      camGlide = null;
+    });
+
+    const pins = parts.map((part, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hotspot-pin';
+      btn.title = part.name;
+      btn.textContent = String(part.num);
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.playClick();
+        selectPart(idx);
+      });
+      hotspotLayer.appendChild(btn);
+      return { btn, worldPos: new THREE.Vector3(...part.pos) };
+    });
+
+    const selectPart = (idx) => {
+      activePartIdx = idx;
+      markEngaged();
+      pins.forEach((p, i) => p.btn.classList.toggle('active', i === idx));
+      btnAll.classList.toggle('active', idx === -1);
+
+      if (idx === -1) {
+        runtime.highlightPart(null);
+        partIdxEl.textContent = `Full Overview (${parts.length} Parts)`;
+        partStageEl.textContent = `SYSTEM OVERVIEW · TAP PIN 1-${parts.length}`;
+        partTitleEl.textContent = plant.title;
+        partDescEl.textContent = 'Tap any numbered pin on the 3D diorama or press Next Part to zoom in and inspect each subsystem.';
+        camGlide = { toCam: overviewCam.clone(), toTarget: overviewTarget.clone() };
+        return;
+      }
+
+      const part = parts[idx];
+      runtime.highlightPart(part.pos);
+      partIdxEl.textContent = `Part ${part.num} of ${parts.length}`;
+      partStageEl.textContent = `${part.shortTag.toUpperCase()} · ${part.stage}`;
+      partTitleEl.textContent = part.name;
+      partDescEl.textContent = part.desc;
+      camGlide = {
+        toCam: new THREE.Vector3(...part.camPos),
+        toTarget: new THREE.Vector3(...part.pos)
+      };
+    };
+
+    btnPrev.addEventListener('click', () => {
+      if (!parts.length) return;
+      sound.playClick();
+      const nextIdx = activePartIdx <= 0 ? parts.length - 1 : activePartIdx - 1;
+      selectPart(nextIdx);
+    });
+
+    btnNext.addEventListener('click', () => {
+      if (!parts.length) return;
+      sound.playClick();
+      const nextIdx = activePartIdx >= parts.length - 1 ? 0 : activePartIdx + 1;
+      selectPart(nextIdx);
+    });
+
+    btnAll.addEventListener('click', () => {
+      sound.playClick();
+      selectPart(-1);
+    });
+
+    const syncHud = () => {
+      const out = this.world.computePowerPlantOutput(plantId);
+      mwEl.textContent = `OUTPUT: ${out.mw} / ${out.maxMw} MW`;
+      effEl.textContent = plantId === 'nuclear'
+        ? `CORE TEMP: ${out.tempC} C`
+        : plantId === 'geothermal'
+        ? `EFFICIENCY: ${out.efficiency}% (${out.tempC} C)`
+        : `EFFICIENCY: ${out.efficiency}%`;
+      statusEl.textContent = out.statusText;
+      statusEl.style.color = out.statusTone;
+    };
+
+    const applyPatchAndSyncSliders = (patch) => {
+      this.world.setPowerPlantConfig(plantId, patch);
+      const cur = this.world.plantState?.[plantId] || spec.opt;
+      const v1 = Number(cur[spec.s1.key] ?? 70);
+      const v2 = Number(cur[spec.s2.key] ?? 75);
+      s1.value = String(v1);
+      s2.value = String(v2);
+      lbl1.textContent = spec.s1.fmt(v1);
+      lbl2.textContent = spec.s2.fmt(v2);
+      markEngaged();
+      syncHud();
+    };
+
+    this.bodyEl.querySelectorAll('#pp-scenarios [data-sc-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sc = scenarios[Number(btn.dataset.scIdx)];
+        if (!sc) return;
+        sound.playClick();
+        this.bodyEl.querySelectorAll('#pp-scenarios .chip-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        applyPatchAndSyncSliders(sc.patch);
+        noteEl.textContent = sc.note;
+      });
+    });
+
+    s1.addEventListener('input', () => {
+      const v = Number(s1.value);
+      lbl1.textContent = spec.s1.fmt(v);
+      const patch = { [spec.s1.key]: v };
+      if (plantId === 'nuclear') patch.scram = false;
+      this.world.setPowerPlantConfig(plantId, patch);
+      markEngaged();
+      syncHud();
+    });
+
+    s2.addEventListener('input', () => {
+      const v = Number(s2.value);
+      lbl2.textContent = spec.s2.fmt(v);
+      this.world.setPowerPlantConfig(plantId, { [spec.s2.key]: v });
+      markEngaged();
+      syncHud();
+    });
+
+    if (btnScram) {
+      btnScram.addEventListener('click', () => {
+        sound.playClick();
+        this.world.setPowerPlantConfig(plantId, { scram: true });
+        noteEl.textContent = 'SCRAM activated: control rods inserted cleanly to keep core safe.';
+        markEngaged();
+        syncHud();
+      });
+    }
+
+    btnReset.addEventListener('click', () => {
+      sound.playClick();
+      applyPatchAndSyncSliders({ ...spec.opt });
+      noteEl.textContent = plant.hook;
+      this.bodyEl.querySelectorAll('#pp-scenarios .chip-btn').forEach((b) => b.classList.remove('active'));
+    });
+
+    syncHud();
+
+    const projVec = new THREE.Vector3();
+    let lastT = performance.now();
+    let rafId = 0;
+    const tick = (now) => {
+      const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+      lastT = now;
+      if (camGlide) {
+        const alpha = 1 - Math.exp(-6.5 * dt);
+        camera.position.lerp(camGlide.toCam, alpha);
+        orbit.target.lerp(camGlide.toTarget, alpha);
+        if (camera.position.distanceTo(camGlide.toCam) < 0.012 && orbit.target.distanceTo(camGlide.toTarget) < 0.012) {
+          camGlide = null;
+        }
+      }
+      runtime.update(now / 1000, dt);
+      orbit.update();
+      renderer.render(scene, camera);
+
+      pins.forEach((p) => {
+        projVec.copy(p.worldPos).project(camera);
+        const visible = projVec.z >= -1 && projVec.z <= 1;
+        p.btn.style.display = visible ? 'inline-flex' : 'none';
+        if (visible) {
+          const xPct = Math.max(6, Math.min(94, (projVec.x * 0.5 + 0.5) * 100));
+          const yPct = Math.max(10, Math.min(90, (-projVec.y * 0.5 + 0.5) * 100));
+          p.btn.style.left = `${xPct.toFixed(2)}%`;
+          p.btn.style.top = `${yPct.toFixed(2)}%`;
+        }
+      });
+
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    this.activeCleanup = () => {
+      cancelAnimationFrame(rafId);
+      orbit.dispose();
+      dispose();
+    };
+  }
+
+  openRacTrainer() {
+    const rac = RAC_TRAINER;
+    const parts = rac.parts || [];
+    const st = this.world.racState || { comp: 68, txv: 62, fan: 72, roomTemp: 23.4, challengeActive: false, challengeSolved: false };
+
+    this.openShell({
+      badge: rac.badge,
+      title: rac.title,
+      pauseWorld: true,
+      html: `
+        <div class="info-strip" id="rac-note">${rac.hook}</div>
+        <div class="mini-canvas-wrap" id="rac-wrap" style="height:252px;">
+          <canvas id="rac-3d-canvas"></canvas>
+          <div class="hotspot-layer" id="rac-hotspots"></div>
+        </div>
+        <div class="part-tour-bar">
+          <div class="part-tour-btns">
+            <button class="chip-btn" id="rac-part-prev" type="button">Prev</button>
+            <span class="part-tour-badge" id="rac-part-idx">Full Cycle (${parts.length} Stages)</span>
+            <button class="chip-btn" id="rac-part-next" type="button">Next Stage</button>
+          </div>
+          <button class="chip-btn active" id="rac-part-all" type="button">Full View</button>
+        </div>
+        <div class="part-card">
+          <div class="part-card-stage" id="rac-part-stage">VAPOR-COMPRESSION LOOP · TAP PIN 1-4</div>
+          <div class="part-card-title" id="rac-part-title">4-Stage Refrigeration Trainer</div>
+          <div class="part-card-desc" id="rac-part-desc">Trace the moving refrigerant loop: Red (Hot Gas) -> Amber (Warm Liquid) -> Cyan (Cold Mist) -> Blue (Cool Vapor).</div>
+        </div>
+        <div class="gear-hud-badges">
+          <div class="gear-dir-badge" id="rac-temp">ROOM: -- C</div>
+          <div class="gear-dir-badge" id="rac-cop">COP: --</div>
+          <div class="gear-dir-badge" id="rac-psi">PSI: -- / --</div>
+          <div class="gear-dir-badge" id="rac-status">--</div>
+        </div>
+        <div class="slider-group">
+          <label><span>Compressor Speed (%)</span><span id="rac-lbl-comp">${st.comp}%</span></label>
+          <input id="rac-slider-comp" type="range" min="0" max="100" step="1" value="${st.comp}" />
+        </div>
+        <div class="slider-group">
+          <label><span>Expansion Valve Opening (%)</span><span id="rac-lbl-txv">${st.txv}%</span></label>
+          <input id="rac-slider-txv" type="range" min="15" max="100" step="1" value="${st.txv}" />
+        </div>
+        <div class="slider-group">
+          <label><span>Condenser Fan Airflow (%)</span><span id="rac-lbl-fan">${st.fan}%</span></label>
+          <input id="rac-slider-fan" type="range" min="15" max="100" step="1" value="${st.fan}" />
+        </div>
+        <div class="controls-row">
+          <button class="btn-action" id="rac-challenge" type="button">Cool Lab to 22 C Challenge</button>
+          <button class="btn-action secondary" id="rac-reset" type="button">Reset Optimal</button>
+        </div>
+        <div id="rac-spotlight">${spotlightHtml('rac_trainer')}</div>
+      `
+    });
+
+    const wrap = this.bodyEl.querySelector('#rac-wrap');
+    const canvas = this.bodyEl.querySelector('#rac-3d-canvas');
+    const hotspotLayer = this.bodyEl.querySelector('#rac-hotspots');
+    const noteEl = this.bodyEl.querySelector('#rac-note');
+    const partIdxEl = this.bodyEl.querySelector('#rac-part-idx');
+    const partStageEl = this.bodyEl.querySelector('#rac-part-stage');
+    const partTitleEl = this.bodyEl.querySelector('#rac-part-title');
+    const partDescEl = this.bodyEl.querySelector('#rac-part-desc');
+    const btnPrev = this.bodyEl.querySelector('#rac-part-prev');
+    const btnNext = this.bodyEl.querySelector('#rac-part-next');
+    const btnAll = this.bodyEl.querySelector('#rac-part-all');
+    const tempEl = this.bodyEl.querySelector('#rac-temp');
+    const copEl = this.bodyEl.querySelector('#rac-cop');
+    const psiEl = this.bodyEl.querySelector('#rac-psi');
+    const statusEl = this.bodyEl.querySelector('#rac-status');
+    const sComp = this.bodyEl.querySelector('#rac-slider-comp');
+    const sTxv = this.bodyEl.querySelector('#rac-slider-txv');
+    const sFan = this.bodyEl.querySelector('#rac-slider-fan');
+    const lblComp = this.bodyEl.querySelector('#rac-lbl-comp');
+    const lblTxv = this.bodyEl.querySelector('#rac-lbl-txv');
+    const lblFan = this.bodyEl.querySelector('#rac-lbl-fan');
+    const btnChallenge = this.bodyEl.querySelector('#rac-challenge');
+    const btnReset = this.bodyEl.querySelector('#rac-reset');
+
+    const width = Math.max(300, wrap.clientWidth);
+    const height = 252;
+    const { scene, renderer, dispose } = createModalRenderer(canvas, width, height, 0x0b1628);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.85);
+    fillLight.position.set(-1.8, 2.6, 2.2);
+    scene.add(fillLight);
+
+    const overviewCam = new THREE.Vector3(0.05, 1.48, 2.05);
+    const overviewTarget = new THREE.Vector3(0.0, 0.98, -0.05);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.08, 25);
+    camera.position.copy(overviewCam);
+    const orbit = new OrbitControls(camera, canvas);
+    orbit.enableDamping = true;
+    orbit.enablePan = false;
+    orbit.minDistance = 0.7;
+    orbit.maxDistance = 3.6;
+    orbit.target.copy(overviewTarget);
+    orbit.update();
+
+    const stageWrap = new THREE.Group();
+    scene.add(stageWrap);
+    const racModel = this.world.getCachedModel('refrig_trainer.glb');
+    if (racModel) stageWrap.add(racModel);
+
+    const runtime = LabWorld.createAnimatedRacRuntime(
+      stageWrap,
+      (dtStep) => this.world.computeRacMetrics(dtStep),
+      { stepPhysics: true }
+    );
+
+    let activePartIdx = -1;
+    let camGlide = null;
+    orbit.addEventListener('start', () => {
+      camGlide = null;
+    });
+
+    const pins = parts.map((part, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hotspot-pin';
+      btn.title = part.name;
+      btn.textContent = String(part.num);
+      btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sound.playClick();
+        selectPart(idx);
+      });
+      hotspotLayer.appendChild(btn);
+      return { btn, worldPos: new THREE.Vector3(...part.pos) };
+    });
+
+    const selectPart = (idx) => {
+      activePartIdx = idx;
+      pins.forEach((p, i) => p.btn.classList.toggle('active', i === idx));
+      btnAll.classList.toggle('active', idx === -1);
+      if (idx === -1) {
+        runtime.highlightPart(null);
+        partIdxEl.textContent = `Full Cycle (${parts.length} Stages)`;
+        partStageEl.textContent = 'VAPOR-COMPRESSION LOOP · TAP PIN 1-4';
+        partTitleEl.textContent = '4-Stage Refrigeration Trainer';
+        partDescEl.textContent = 'Trace the moving refrigerant loop: Red (Hot Gas) -> Amber (Warm Liquid) -> Cyan (Cold Mist) -> Blue (Cool Vapor).';
+        camGlide = { toCam: overviewCam.clone(), toTarget: overviewTarget.clone() };
+        return;
+      }
+      const part = parts[idx];
+      runtime.highlightPart(part.pos);
+      partIdxEl.textContent = `Stage ${part.num} of ${parts.length}`;
+      partStageEl.textContent = `${part.shortTag.toUpperCase()} · ${part.stage}`;
+      partTitleEl.textContent = part.name;
+      partDescEl.textContent = part.desc;
+      camGlide = {
+        toCam: new THREE.Vector3(...part.camPos),
+        toTarget: new THREE.Vector3(...part.pos)
+      };
+    };
+
+    btnPrev.addEventListener('click', () => {
+      sound.playClick();
+      selectPart(activePartIdx <= 0 ? parts.length - 1 : activePartIdx - 1);
+    });
+    btnNext.addEventListener('click', () => {
+      sound.playClick();
+      selectPart(activePartIdx >= parts.length - 1 ? 0 : activePartIdx + 1);
+    });
+    btnAll.addEventListener('click', () => {
+      sound.playClick();
+      selectPart(-1);
+    });
+
+    let holdOpt = 0;
+    const syncSliders = () => {
+      const cur = this.world.racState;
+      sComp.value = String(cur.comp);
+      sTxv.value = String(cur.txv);
+      sFan.value = String(cur.fan);
+      lblComp.textContent = `${cur.comp}%`;
+      lblTxv.textContent = `${cur.txv}%`;
+      lblFan.textContent = `${cur.fan}%`;
+    };
+
+    const syncHud = () => {
+      const m = this.world.computeRacMetrics(0);
+      tempEl.textContent = `ROOM: ${m.roomTemp.toFixed(1)} C`;
+      copEl.textContent = `COP: ${m.cop.toFixed(2)}`;
+      psiEl.textContent = `PSI: ${m.lowPsi} / ${m.highPsi}`;
+      statusEl.textContent = m.statusText;
+      statusEl.style.color = m.statusTone;
+      return m;
+    };
+
+    sComp.addEventListener('input', () => {
+      const v = Number(sComp.value);
+      lblComp.textContent = `${v}%`;
+      this.world.setRacConfig({ comp: v });
+      syncHud();
+    });
+    sTxv.addEventListener('input', () => {
+      const v = Number(sTxv.value);
+      lblTxv.textContent = `${v}%`;
+      this.world.setRacConfig({ txv: v });
+      syncHud();
+    });
+    sFan.addEventListener('input', () => {
+      const v = Number(sFan.value);
+      lblFan.textContent = `${v}%`;
+      this.world.setRacConfig({ fan: v });
+      syncHud();
+    });
+
+    btnChallenge.addEventListener('click', () => {
+      sound.playClick();
+      holdOpt = 0;
+      const startActive = !this.world.racState.challengeActive;
+      if (startActive) {
+        this.world.setRacConfig({ comp: 32, txv: 22, fan: 28, roomTemp: 31.2, challengeActive: true, challengeSolved: false });
+        syncSliders();
+        btnChallenge.textContent = 'Challenge Active (Target: 22 C)';
+        btnChallenge.classList.add('cyan');
+        noteEl.textContent = 'Lab warmed to 31.2 C. Raise compressor speed, open TXV ~65%, and boost fan airflow to reach ~22 C with COP >= 3.0.';
+      } else {
+        this.world.setRacConfig({ challengeActive: false });
+        btnChallenge.textContent = 'Cool Lab to 22 C Challenge';
+        btnChallenge.classList.remove('cyan');
+        noteEl.textContent = rac.hook;
+      }
+      syncHud();
+    });
+
+    btnReset.addEventListener('click', () => {
+      sound.playClick();
+      this.world.setRacConfig({ comp: 68, txv: 64, fan: 76, roomTemp: 22.2 });
+      syncSliders();
+      syncHud();
+      noteEl.textContent = rac.hook;
+    });
+
+    syncHud();
+
+    const projVec = new THREE.Vector3();
+    let lastT = performance.now();
+    let rafId = 0;
+    const tick = (now) => {
+      const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+      lastT = now;
+      if (camGlide) {
+        const alpha = 1 - Math.exp(-6.5 * dt);
+        camera.position.lerp(camGlide.toCam, alpha);
+        orbit.target.lerp(camGlide.toTarget, alpha);
+        if (camera.position.distanceTo(camGlide.toCam) < 0.012 && orbit.target.distanceTo(camGlide.toTarget) < 0.012) {
+          camGlide = null;
+        }
+      }
+      runtime.update(now / 1000, dt);
+      const m = syncHud();
+      if (this.world.racState.challengeActive && !this.world.racState.challengeSolved) {
+        if (m.isOptimal) {
+          holdOpt += dt;
+          if (holdOpt >= 1.2) {
+            this.world.racState.challengeSolved = true;
+            this.world.racState.challengeActive = false;
+            btnChallenge.textContent = 'Challenge Cleared (22 C Nominal)';
+            btnChallenge.classList.remove('cyan');
+            btnChallenge.classList.add('green');
+            noteEl.textContent = `Target reached (${m.roomTemp.toFixed(1)} C, COP ${m.cop.toFixed(2)}). Optimal vapor-compression balance achieved.`;
+            this.onStationComplete('rac_trainer', { favoriteTrack: 'thermo' });
+            sound.playSuccess();
+          }
+        } else {
+          holdOpt = Math.max(0, holdOpt - dt * 0.5);
+        }
+      }
+
+      orbit.update();
+      renderer.render(scene, camera);
+
+      pins.forEach((p) => {
+        projVec.copy(p.worldPos).project(camera);
+        const visible = projVec.z >= -1 && projVec.z <= 1;
+        p.btn.style.display = visible ? 'inline-flex' : 'none';
+        if (visible) {
+          const xPct = Math.max(6, Math.min(94, (projVec.x * 0.5 + 0.5) * 100));
+          const yPct = Math.max(10, Math.min(90, (-projVec.y * 0.5 + 0.5) * 100));
+          p.btn.style.left = `${xPct.toFixed(2)}%`;
+          p.btn.style.top = `${yPct.toFixed(2)}%`;
+        }
+      });
+
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    this.activeCleanup = () => {
+      cancelAnimationFrame(rafId);
+      orbit.dispose();
       dispose();
     };
   }

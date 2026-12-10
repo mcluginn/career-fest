@@ -90,6 +90,15 @@
       </div>
 
       <div class="hud-utility-group">
+        <button id="btn-toggle-exhibits" class="hud-btn" type="button" title="Jump to Power Plants & RAC Trainer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span class="btn-label">Exhibits</span>
+        </button>
         <button id="btn-toggle-explore" class="hud-btn hidden" type="button" title="Toggle Free Explore Bar">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
@@ -130,6 +139,9 @@
       </div>
       <button id="btn-auto-walk" class="btn-auto-walk" type="button">Go There</button>
     </div>
+
+    <!-- Exhibits Bar (Always Available) -->
+    <nav id="exhibits-bar" class="quick-jump-bar exhibits-bar hidden" aria-label="Power Plants and RAC Exhibits"></nav>
 
     <!-- Free Explore Bar -->
     <nav id="quick-jump-bar" class="quick-jump-bar hidden" aria-label="Free Explore Stations"></nav>
